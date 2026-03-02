@@ -2,6 +2,7 @@
 🚀 HACKATHON READY - PROFESSIONAL CRYPTO TRADING DASHBOARD
 Complete Solution with ALL Requirements + Bonus Features
 FIXED: KeyError issues, Missing values handled
+UPDATED: Black, White, and White Smoke color scheme
 """
 
 import os
@@ -797,7 +798,7 @@ class SchedulerManager:
 
 # ===================== DASHBOARD UI =====================
 class CryptoDashboard:
-    """Professional Streamlit Dashboard"""
+    """Professional Streamlit Dashboard - Black & White Theme"""
     
     def __init__(self):
         self.db = DatabaseManager()
@@ -813,40 +814,211 @@ class CryptoDashboard:
             initial_sidebar_state="expanded"
         )
         
-        # Custom CSS
+        # Custom CSS - Black, White, and White Smoke theme
         self.apply_custom_css()
     
     def apply_custom_css(self):
-        """Apply professional CSS"""
+        """Apply professional CSS with black, white, and white smoke color scheme"""
         st.markdown("""
         <style>
+        /* Main theme colors */
+        :root {
+            --black: #000000;
+            --white: #FFFFFF;
+            --white-smoke: #F5F5F5;
+            --light-gray: #E0E0E0;
+            --medium-gray: #9E9E9E;
+            --dark-gray: #333333;
+        }
+        
+        /* Main header */
         .main-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #000000 0%, #333333 100%);
             padding: 2rem;
             border-radius: 10px;
             color: white;
             text-align: center;
             margin-bottom: 2rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
         }
         .main-header h1 {
             color: white !important;
             font-size: 2.5rem !important;
+            font-weight: 600;
+            letter-spacing: 1px;
         }
+        
+        /* Stat cards */
         .stat-card {
             background: white;
             padding: 1.5rem;
             border-radius: 10px;
             box-shadow: 0 4px 6px rgba(0,0,0,0.1);
             margin: 0.5rem 0;
+            border-left: 4px solid #000000;
         }
-        .positive { color: #10B981; font-weight: bold; }
-        .negative { color: #EF4444; font-weight: bold; }
+        .stat-card h3 {
+            color: #333333;
+            font-size: 1rem;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        /* Trading cards */
         .trading-card {
             background: white;
-            border: 1px solid #e2e8f0;
+            border: 1px solid var(--light-gray);
             border-radius: 10px;
             padding: 1rem;
             margin: 0.5rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .trading-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+        }
+        .trading-card h4 {
+            color: #000000;
+            font-weight: 600;
+        }
+        
+        /* Price colors */
+        .positive { 
+            color: #10B981; 
+            font-weight: bold; 
+        }
+        .negative { 
+            color: #EF4444; 
+            font-weight: bold; 
+        }
+        
+        /* Sidebar styling */
+        .css-1d391kg {
+            background-color: var(--white-smoke);
+        }
+        
+        /* Metric styling */
+        .metric-container {
+            background: var(--white-smoke);
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        /* Button styling */
+        .stButton > button {
+            background-color: #000000;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 0.5rem 1rem;
+            font-weight: 500;
+            transition: background-color 0.3s;
+        }
+        .stButton > button:hover {
+            background-color: #333333;
+            color: white;
+        }
+        
+        /* Tab styling */
+        .stTabs [data-baseweb="tab-list"] {
+            gap: 2px;
+            background-color: var(--white-smoke);
+            padding: 0.5rem;
+            border-radius: 10px;
+        }
+        .stTabs [data-baseweb="tab"] {
+            background-color: transparent;
+            border-radius: 5px;
+            padding: 0.5rem 1rem;
+            color: #333333;
+        }
+        .stTabs [aria-selected="true"] {
+            background-color: #000000 !important;
+            color: white !important;
+        }
+        
+        /* Dataframe styling */
+        .dataframe {
+            border: 1px solid var(--light-gray);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .dataframe th {
+            background-color: #000000;
+            color: white;
+            padding: 0.75rem;
+        }
+        .dataframe td {
+            padding: 0.75rem;
+            border-bottom: 1px solid var(--light-gray);
+        }
+        
+        /* Footer */
+        .footer {
+            text-align: center;
+            color: var(--medium-gray);
+            padding: 2rem;
+            border-top: 1px solid var(--light-gray);
+            margin-top: 2rem;
+        }
+        
+        /* Progress bar */
+        .stProgress > div > div {
+            background-color: #000000;
+        }
+        
+        /* Select box */
+        .stSelectbox label {
+            color: #333333;
+            font-weight: 500;
+        }
+        
+        /* Info boxes */
+        .info-box {
+            background-color: var(--white-smoke);
+            border-left: 4px solid #000000;
+            padding: 1rem;
+            border-radius: 5px;
+        }
+        
+        /* Chart container */
+        .chart-container {
+            background: white;
+            border-radius: 10px;
+            padding: 1rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        
+        /* Badge */
+        .badge {
+            background-color: #000000;
+            color: white;
+            padding: 0.25rem 0.5rem;
+            border-radius: 3px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        
+        /* Market dominance cards */
+        .dominance-card {
+            background: linear-gradient(135deg, #000000 0%, #333333 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .dominance-card h3 {
+            color: white;
+            font-size: 1.2rem;
+            margin-bottom: 0.5rem;
+        }
+        .dominance-card h2 {
+            color: white;
+            font-size: 2rem;
+            font-weight: bold;
         }
         </style>
         """, unsafe_allow_html=True)
@@ -873,7 +1045,7 @@ class CryptoDashboard:
                 )
             )
             
-            # Candlestick
+            # Candlestick - using black/white theme
             fig.add_trace(
                 go.Candlestick(
                     x=ohlc.index,
@@ -888,14 +1060,14 @@ class CryptoDashboard:
                 row=1, col=1
             )
             
-            # Moving Averages
+            # Moving Averages - using grayscale
             if 'SMA_20' in ohlc.columns and not ohlc['SMA_20'].isna().all():
                 fig.add_trace(
                     go.Scatter(
                         x=ohlc.index,
                         y=ohlc['SMA_20'],
                         name='SMA 20',
-                        line=dict(color='#667eea', width=1.5)
+                        line=dict(color='#333333', width=1.5)
                     ),
                     row=1, col=1
                 )
@@ -906,7 +1078,7 @@ class CryptoDashboard:
                         x=ohlc.index,
                         y=ohlc['SMA_50'],
                         name='SMA 50',
-                        line=dict(color='#f39c12', width=1.5)
+                        line=dict(color='#666666', width=1.5)
                     ),
                     row=1, col=1
                 )
@@ -927,14 +1099,14 @@ class CryptoDashboard:
                     row=2, col=1
                 )
             
-            # MACD
+            # MACD - using grayscale
             if all(col in ohlc.columns for col in ['MACD', 'MACD_signal', 'MACD_histogram']):
                 fig.add_trace(
                     go.Scatter(
                         x=ohlc.index,
                         y=ohlc['MACD'],
                         name='MACD',
-                        line=dict(color='#667eea', width=2)
+                        line=dict(color='#000000', width=2)
                     ),
                     row=3, col=1
                 )
@@ -944,7 +1116,7 @@ class CryptoDashboard:
                         x=ohlc.index,
                         y=ohlc['MACD_signal'],
                         name='Signal',
-                        line=dict(color='#f39c12', width=2)
+                        line=dict(color='#666666', width=2)
                     ),
                     row=3, col=1
                 )
@@ -969,7 +1141,7 @@ class CryptoDashboard:
                         x=ohlc.index,
                         y=ohlc['RSI'],
                         name='RSI',
-                        line=dict(color='#9b59b6', width=2)
+                        line=dict(color='#000000', width=2)
                     ),
                     row=4, col=1
                 )
@@ -984,9 +1156,19 @@ class CryptoDashboard:
                 height=800,
                 showlegend=True,
                 legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-                title=f"{coin_name} - Technical Analysis [{trend}]",
-                title_x=0.5
+                title={
+                    'text': f"{coin_name} - Technical Analysis [{trend}]",
+                    'x': 0.5,
+                    'xanchor': 'center',
+                    'font': {'size': 20, 'color': '#000000'}
+                },
+                paper_bgcolor='white',
+                plot_bgcolor='white'
             )
+            
+            # Update axes
+            fig.update_xaxes(gridcolor='#E0E0E0', gridwidth=1)
+            fig.update_yaxes(gridcolor='#E0E0E0', gridwidth=1)
             
             return fig
         except Exception as e:
@@ -1000,44 +1182,44 @@ class CryptoDashboard:
         with col1:
             st.markdown(f"""
             <div class="stat-card">
-                <h3>💰 Total Market Cap</h3>
-                <div style="font-size: 1.8rem; font-weight: bold;">
+                <h3>💰 TOTAL MARKET CAP</h3>
+                <div style="font-size: 1.8rem; font-weight: bold; color: #000000;">
                     ${stats['total_market_cap']/1e12:.2f}T
                 </div>
-                <div class="positive">↑ Active: {stats['total_coins']} coins</div>
+                <div style="color: #666666;">Active: {stats['total_coins']} coins</div>
             </div>
             """, unsafe_allow_html=True)
         
         with col2:
             st.markdown(f"""
             <div class="stat-card">
-                <h3>📊 24h Volume</h3>
-                <div style="font-size: 1.8rem; font-weight: bold;">
+                <h3>📊 24H VOLUME</h3>
+                <div style="font-size: 1.8rem; font-weight: bold; color: #000000;">
                     ${stats['total_volume']/1e9:.2f}B
                 </div>
-                <div>Gainers: {stats['total_gainers']} | Losers: {stats['total_losers']}</div>
+                <div><span class="positive">↑ {stats['total_gainers']}</span> | <span class="negative">↓ {stats['total_losers']}</span></div>
             </div>
             """, unsafe_allow_html=True)
         
         with col3:
             st.markdown(f"""
             <div class="stat-card">
-                <h3>💵 Average Price</h3>
-                <div style="font-size: 1.8rem; font-weight: bold;">
+                <h3>💵 AVERAGE PRICE</h3>
+                <div style="font-size: 1.8rem; font-weight: bold; color: #000000;">
                     ${stats['avg_price']:,.2f}
                 </div>
-                <div>Median: ${stats['median_price']:,.2f}</div>
+                <div style="color: #666666;">Median: ${stats['median_price']:,.2f}</div>
             </div>
             """, unsafe_allow_html=True)
         
         with col4:
             st.markdown(f"""
             <div class="stat-card">
-                <h3>⚡ Avg Volatility</h3>
-                <div style="font-size: 1.8rem; font-weight: bold;">
+                <h3>⚡ VOLATILITY SCORE</h3>
+                <div style="font-size: 1.8rem; font-weight: bold; color: #000000;">
                     {stats['avg_volatility']:,.0f}
                 </div>
-                <div>Volatility Score</div>
+                <div style="color: #666666;">Average Volatility</div>
             </div>
             """, unsafe_allow_html=True)
     
@@ -1047,13 +1229,14 @@ class CryptoDashboard:
         st.markdown("""
         <div class="main-header">
             <h1>🚀 PROFESSIONAL CRYPTO TRADING PLATFORM</h1>
-            <p>Real-time Analytics • Technical Indicators • Market Intelligence</p>
+            <p style="color: #CCCCCC;">Real-time Analytics • Technical Indicators • Market Intelligence</p>
         </div>
         """, unsafe_allow_html=True)
         
         # Sidebar
         with st.sidebar:
-            st.markdown("### ⚙️ Platform Controls")
+            st.markdown("### ⚙️ PLATFORM CONTROLS")
+            st.markdown("---")
             
             if st.button("🔄 SYNC MARKET DATA", use_container_width=True):
                 with st.spinner("Fetching live data..."):
@@ -1066,12 +1249,18 @@ class CryptoDashboard:
                         st.error("❌ Sync failed - Check connection")
             
             st.markdown("---")
-            st.markdown("### 📊 Chart Settings")
+            st.markdown("### 📊 CHART SETTINGS")
             days = st.select_slider("Timeframe", options=[1, 7, 14, 30, 90], value=30)
             auto_refresh = st.checkbox("🔄 Auto-refresh (60s)", value=True)
             
             st.markdown("---")
-            st.markdown("### 📈 Market Stats")
+            st.markdown("### ℹ️ SYSTEM INFO")
+            st.info("""
+            • Data updates every 5 minutes
+            • Top 100 cryptocurrencies
+            • Real-time technical indicators
+            • Anomaly detection enabled
+            """)
         
         # Get data
         coins = self.db.get_coins()
@@ -1097,12 +1286,12 @@ class CryptoDashboard:
         
         # Market Dominance
         if stats['market_dominance']:
-            st.markdown("### 🏆 Market Dominance")
+            st.markdown("### 🏆 MARKET DOMINANCE")
             dom_cols = st.columns(len(stats['market_dominance']))
             for idx, (symbol, percentage) in enumerate(stats['market_dominance'].items()):
                 with dom_cols[idx]:
                     st.markdown(f"""
-                    <div class="trading-card" style="text-align: center;">
+                    <div class="dominance-card">
                         <h3>{symbol}</h3>
                         <h2>{percentage:.1f}%</h2>
                     </div>
@@ -1111,7 +1300,7 @@ class CryptoDashboard:
         st.markdown("---")
         
         # Top Coins
-        st.markdown("### 🔥 Top 10 Cryptocurrencies")
+        st.markdown("### 🔥 TOP 10 CRYPTOCURRENCIES")
         top_10 = df.nlargest(10, 'market_cap')[['name', 'symbol', 'current_price', 'price_change_24h', 'market_cap']]
         
         cols = st.columns(5)
@@ -1121,8 +1310,8 @@ class CryptoDashboard:
                 st.markdown(f"""
                 <div class="trading-card">
                     <h4>{coin['name']}</h4>
-                    <p style="color: #718096;">{coin['symbol']}</p>
-                    <h3>${coin['current_price']:,.2f}</h3>
+                    <p style="color: #666666;">{coin['symbol']}</p>
+                    <h3 style="color: #000000;">${coin['current_price']:,.2f}</h3>
                     <p class="{change_class}">{coin['price_change_24h']:+.2f}%</p>
                 </div>
                 """, unsafe_allow_html=True)
@@ -1130,7 +1319,7 @@ class CryptoDashboard:
         st.markdown("---")
         
         # Main Chart
-        st.markdown("### 📈 Advanced Charting")
+        st.markdown("### 📈 ADVANCED CHARTING")
         
         coin_options = [f"{row['name']} ({row['symbol']})" for _, row in df.iterrows()]
         selected = st.selectbox("Select Cryptocurrency", coin_options, index=0)
@@ -1163,17 +1352,17 @@ class CryptoDashboard:
         
         # Analysis Tabs
         tab1, tab2, tab3, tab4 = st.tabs([
-            "📊 Market Movers",
-            "⚡ Volatility Analysis",
-            "📈 Top Gainers/Losers",
-            "📋 Complete Data"
+            "📊 MARKET MOVERS",
+            "⚡ VOLATILITY ANALYSIS",
+            "📈 TOP GAINERS/LOSERS",
+            "📋 COMPLETE DATA"
         ])
         
         with tab1:
             col1, col2 = st.columns(2)
             
             with col1:
-                st.markdown("#### 🚀 Top 10 Gainers")
+                st.markdown("#### 🚀 TOP 10 GAINERS")
                 gainers = self.analysis.get_top_gainers(df, 10)
                 if not gainers.empty:
                     fig = px.bar(
@@ -1184,10 +1373,15 @@ class CryptoDashboard:
                         color_continuous_scale='RdYlGn',
                         title="Top Gainers (24h)"
                     )
+                    fig.update_layout(
+                        paper_bgcolor='white',
+                        plot_bgcolor='white',
+                        font=dict(color='#000000')
+                    )
                     st.plotly_chart(fig, use_container_width=True)
             
             with col2:
-                st.markdown("#### 📉 Top 10 Losers")
+                st.markdown("#### 📉 TOP 10 LOSERS")
                 losers = self.analysis.get_top_losers(df, 10)
                 if not losers.empty:
                     fig = px.bar(
@@ -1198,13 +1392,18 @@ class CryptoDashboard:
                         color_continuous_scale='RdYlGn_r',
                         title="Top Losers (24h)"
                     )
+                    fig.update_layout(
+                        paper_bgcolor='white',
+                        plot_bgcolor='white',
+                        font=dict(color='#000000')
+                    )
                     st.plotly_chart(fig, use_container_width=True)
         
         with tab2:
             col1, col2 = st.columns(2)
             
             with col1:
-                st.markdown("#### ⚡ Most Volatile")
+                st.markdown("#### ⚡ MOST VOLATILE")
                 volatile = self.analysis.get_most_volatile(df, 10)
                 if not volatile.empty:
                     fig = px.bar(
@@ -1212,12 +1411,18 @@ class CryptoDashboard:
                         x='name',
                         y='volatility_score',
                         color='volatility_score',
-                        title="Volatility Ranking"
+                        title="Volatility Ranking",
+                        color_continuous_scale='Greys'
+                    )
+                    fig.update_layout(
+                        paper_bgcolor='white',
+                        plot_bgcolor='white',
+                        font=dict(color='#000000')
                     )
                     st.plotly_chart(fig, use_container_width=True)
             
             with col2:
-                st.markdown("#### 🚨 Anomaly Detection")
+                st.markdown("#### 🚨 ANOMALY DETECTION")
                 anomalies = self.analysis.detect_anomalies(df)
                 if not anomalies.empty:
                     st.dataframe(anomalies, use_container_width=True)
@@ -1228,7 +1433,7 @@ class CryptoDashboard:
             col1, col2 = st.columns(2)
             
             with col1:
-                st.markdown("#### 📈 Top by Market Cap")
+                st.markdown("#### 📈 TOP BY MARKET CAP")
                 top_mcap = self.analysis.get_top_by_market_cap(df, 10)
                 if not top_mcap.empty:
                     fig = px.bar(
@@ -1236,12 +1441,18 @@ class CryptoDashboard:
                         x='name',
                         y='market_cap',
                         color='market_cap',
-                        title="Largest by Market Cap"
+                        title="Largest by Market Cap",
+                        color_continuous_scale='Greys'
+                    )
+                    fig.update_layout(
+                        paper_bgcolor='white',
+                        plot_bgcolor='white',
+                        font=dict(color='#000000')
                     )
                     st.plotly_chart(fig, use_container_width=True)
             
             with col2:
-                st.markdown("#### 📊 Volatility vs Price Change")
+                st.markdown("#### 📊 VOLATILITY VS PRICE CHANGE")
                 vol_df = self.analysis.get_volatility_ranking(df, 20)
                 if not vol_df.empty:
                     fig = px.scatter(
@@ -1251,12 +1462,18 @@ class CryptoDashboard:
                         size='current_price',
                         color='price_change_24h',
                         hover_name='name',
-                        title="Volatility vs Price Change"
+                        title="Volatility vs Price Change",
+                        color_continuous_scale='RdYlGn'
+                    )
+                    fig.update_layout(
+                        paper_bgcolor='white',
+                        plot_bgcolor='white',
+                        font=dict(color='#000000')
                     )
                     st.plotly_chart(fig, use_container_width=True)
         
         with tab4:
-            st.markdown("#### 📋 Complete Market Data")
+            st.markdown("#### 📋 COMPLETE MARKET DATA")
             
             display_df = df[[
                 'name', 'symbol', 'current_price', 'price_change_24h',
@@ -1280,7 +1497,7 @@ class CryptoDashboard:
             # Export
             csv = display_df.to_csv(index=False)
             st.download_button(
-                label="📥 Download CSV",
+                label="📥 DOWNLOAD CSV",
                 data=csv,
                 file_name=f"crypto_data_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv",
                 mime="text/csv"
@@ -1289,9 +1506,9 @@ class CryptoDashboard:
         # Footer
         st.markdown("---")
         st.markdown("""
-        <div style="text-align: center; color: #718096; padding: 2rem;">
+        <div class="footer">
             <p>🚀 Powered by CoinGecko API • Supabase • Streamlit</p>
-            <p>© 2024 Professional Crypto Trading Platform • Hackathon Ready</p>
+            <p>© 2024 Professional Crypto Trading Platform • Black & White Edition</p>
         </div>
         """, unsafe_allow_html=True)
         
@@ -1306,7 +1523,7 @@ def main():
     print("""
     ╔══════════════════════════════════════════════════════════╗
     ║     🚀 PROFESSIONAL CRYPTO TRADING PLATFORM v2.0        ║
-    ║           Hackathon Ready • Production Grade             ║
+    ║           Hackathon Ready • Black & White Edition        ║
     ╚══════════════════════════════════════════════════════════╝
     """)
     
@@ -1316,7 +1533,8 @@ def main():
     print("   • ETL: 5-minute intervals")
     print("   • Dashboard: Auto-refresh (60s)")
     print("   • Data Cleaning: ✓ All missing values handled")
-    print("   • Error Handling: ✓ Complete\n")
+    print("   • Error Handling: ✓ Complete")
+    print("   • Color Scheme: Black, White, White Smoke\n")
     
     # Start scheduler
     scheduler = SchedulerManager()
