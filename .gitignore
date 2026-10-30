@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+backend/.env
+backend/crypto.db
+backend/crypto_etl.log
+backend/raw_data/
+backend/agent_state.json
