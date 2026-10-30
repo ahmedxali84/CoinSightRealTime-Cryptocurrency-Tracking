@@ -38,9 +38,20 @@ Dashboard: http://localhost:3000
 
 ## Database
 
-By default the backend uses a local SQLite file (`backend/crypto.db`) — nothing to set up.
+- **PostgreSQL** — used when `DATABASE_URL` is set in `backend/.env`
+- **SQLite** — otherwise, a local file `backend/crypto.db` (nothing to set up)
 
-To use Supabase instead, set `SUPABASE_URL` and `SUPABASE_KEY` in `backend/.env` and run the `SUPABASE_SCHEMA` SQL from `backend/app/database.py` once in the Supabase SQL editor.
+### PostgreSQL (local)
+
+1. Create an empty database, e.g. `coinsight_db` in pgAdmin (or `CREATE DATABASE coinsight_db;`).
+2. Add the connection URL to `backend/.env`:
+   ```
+   DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5432/coinsight_db
+   ```
+   If the password contains special characters, URL-encode them: `@` → `%40`, `#` → `%23`, `/` → `%2F`, `:` → `%3A`, `%` → `%25`, `?` → `%3F`, `&` → `%26`, space → `%20`.
+3. Start the backend. The `crypto_market` table and its indexes are created automatically, and the ETL upserts the top 100 coins every minute (one transaction per run). `GET /api/health` shows `"database": "postgres"`.
+
+All PostgreSQL queries are in `backend/sql/`: `schema.sql` (table + indexes), `upsert_coins.sql` (ETL insert/update) and `get_coins.sql` (read for the API). `schema.sql` can also be run by hand in the pgAdmin Query Tool.
 
 ## API
 

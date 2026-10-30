@@ -13,9 +13,8 @@ load_dotenv(BASE_DIR / ".env")
 
 
 class Config:
-    # Database: Supabase is used when both values are set, otherwise local SQLite
-    SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip()
-    SUPABASE_KEY = os.getenv("SUPABASE_KEY", "").strip()
+    # Database: PostgreSQL if DATABASE_URL is set, otherwise local SQLite
+    DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
     SQLITE_PATH = os.getenv("SQLITE_PATH", str(BASE_DIR / "crypto.db"))
 
     # CoinGecko API

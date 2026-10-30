@@ -1,17 +1,20 @@
 """
-Database layer - Supabase (if configured) or local SQLite
-Both stores keep one row per coin (UPSERT on coin_id), same as the original schema.
+Database layer - PostgreSQL (if configured) or local SQLite
+All stores keep one row per coin (UPSERT on coin_id), same as the original schema.
 """
 
 import json
 import sqlite3
 import threading
+from contextlib import contextmanager
+from datetime import datetime
+from pathlib import Path
 
 from .config import Config, logger
 
 TABLE_NAME = "crypto_market"
 
-# column -> SQLite type (Supabase types are in SUPABASE_SCHEMA)
+# column -> SQLite type (PostgreSQL types are in sql/schema.sql)
 COLUMN_TYPES = {
     "coin_id": "TEXT UNIQUE NOT NULL",
     "symbol": "TEXT NOT NULL",
@@ -44,33 +47,12 @@ CREATE INDEX IF NOT EXISTS idx_coin_id ON {TABLE_NAME}(coin_id);
 CREATE INDEX IF NOT EXISTS idx_extracted_at ON {TABLE_NAME}(extracted_at);
 """
 
-# Run this once in the Supabase SQL editor when using Supabase
-SUPABASE_SCHEMA = f"""
-CREATE TABLE IF NOT EXISTS {TABLE_NAME} (
-    id BIGSERIAL PRIMARY KEY,
-    coin_id TEXT UNIQUE NOT NULL,
-    symbol TEXT NOT NULL,
-    name TEXT NOT NULL,
-    image TEXT,
-    current_price FLOAT,
-    market_cap BIGINT,
-    total_volume BIGINT,
-    high_24h FLOAT,
-    low_24h FLOAT,
-    price_change_1h FLOAT,
-    price_change_24h FLOAT,
-    price_change_7d FLOAT,
-    price_change_30d FLOAT,
-    ath FLOAT,
-    ath_change_percentage FLOAT,
-    market_cap_rank INTEGER,
-    volatility_score FLOAT,
-    sparkline TEXT,
-    extracted_at TIMESTAMP DEFAULT NOW()
-);
-CREATE INDEX IF NOT EXISTS idx_coin_id ON {TABLE_NAME}(coin_id);
-CREATE INDEX IF NOT EXISTS idx_extracted_at ON {TABLE_NAME}(extracted_at);
-"""
+# PostgreSQL queries live in backend/sql/*.sql
+SQL_DIR = Path(__file__).resolve().parent.parent / "sql"
+
+
+def _load_sql(name):
+    return (SQL_DIR / name).read_text(encoding="utf-8")
 
 
 def _encode(coin):
@@ -133,37 +115,64 @@ class SQLiteStore:
         return [_decode(r) for r in rows]
 
 
-class SupabaseStore:
-    """Supabase (PostgreSQL) storage"""
+class PostgresStore:
+    """Local / self-hosted PostgreSQL storage"""
 
-    backend = "supabase"
+    backend = "postgres"
 
-    def __init__(self, url, key):
-        from supabase import create_client
+    def __init__(self, url):
+        from psycopg2.pool import ThreadedConnectionPool
 
-        self.client = create_client(url, key)
-        logger.info("Database ready (Supabase)")
+        # ETL thread, agent thread and API requests share a small pool
+        self.pool = ThreadedConnectionPool(1, 5, dsn=url)
+        self.upsert_sql = _load_sql("upsert_coins.sql")
+        self.select_sql = _load_sql("get_coins.sql")
+        with self._connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(_load_sql("schema.sql"))
+        logger.info("Database ready (PostgreSQL)")
+
+    @contextmanager
+    def _connect(self):
+        """Pooled connection; commits on success, rolls back on error"""
+        conn = self.pool.getconn()
+        try:
+            with conn:
+                yield conn
+        finally:
+            self.pool.putconn(conn)
 
     def save_coins(self, coins_data):
-        rows = [_encode(c) for c in coins_data]
-        self.client.table(TABLE_NAME).upsert(rows, on_conflict="coin_id").execute()
+        from psycopg2.extras import execute_values
+
+        rows = [tuple(_encode(coin)[c] for c in COLUMNS) for coin in coins_data]
+        # One statement, one transaction for all coins
+        with self._connect() as conn:
+            with conn.cursor() as cur:
+                execute_values(cur, self.upsert_sql, rows, page_size=len(rows) or 1)
 
     def get_coins(self):
-        result = (
-            self.client.table(TABLE_NAME)
-            .select(", ".join(COLUMNS))
-            .order("extracted_at", desc=True)
-            .execute()
-        )
-        return [_decode(r) for r in result.data]
+        from psycopg2.extras import RealDictCursor
+
+        with self._connect() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute(self.select_sql)
+                rows = cur.fetchall()
+        coins = []
+        for row in rows:
+            coin = _decode(row)
+            if isinstance(coin["extracted_at"], datetime):
+                coin["extracted_at"] = coin["extracted_at"].isoformat()
+            coins.append(coin)
+        return coins
 
 
 class DatabaseManager:
     """Handles all database operations"""
 
     def __init__(self):
-        if Config.SUPABASE_URL and Config.SUPABASE_KEY:
-            self.store = SupabaseStore(Config.SUPABASE_URL, Config.SUPABASE_KEY)
+        if Config.DATABASE_URL:
+            self.store = PostgresStore(Config.DATABASE_URL)
         else:
             self.store = SQLiteStore(Config.SQLITE_PATH)
 
