@@ -249,7 +249,7 @@ function ForecastChart({ pred, live }: { pred: Prediction; live?: LiveTicker }) 
         {
           type: "scatter", mode: "lines", name: "80% likely range", hoverinfo: "skip",
           x: bandX, y: [last.close, ...f.map((c) => c.band_high)],
-          fill: "tonexty", fillcolor: "rgba(252, 213, 53, 0.10)", line: { width: 0 },
+          fill: "tonexty", fillcolor: "rgba(255, 255, 255, 0.08)", line: { width: 0 },
         },
         {
           type: "candlestick", name: "Actual",
@@ -265,8 +265,8 @@ function ForecastChart({ pred, live }: { pred: Prediction; live?: LiveTicker }) 
           x: f.map((c) => c.date),
           open: f.map((c) => c.open), high: f.map((c) => c.high),
           low: f.map((c) => c.low), close: f.map((c) => c.close),
-          increasing: { line: { color: CHART_COLORS.up, width: 1.5 }, fillcolor: "rgba(14, 203, 129, 0.15)" },
-          decreasing: { line: { color: CHART_COLORS.down, width: 1.5 }, fillcolor: "rgba(246, 70, 93, 0.15)" },
+          increasing: { line: { color: CHART_COLORS.up, width: 1.5 }, fillcolor: "rgba(198, 244, 50, 0.15)" },
+          decreasing: { line: { color: CHART_COLORS.down, width: 1.5 }, fillcolor: "rgba(255, 90, 100, 0.15)" },
           opacity: 0.85,
         },
         ...(pred.news ? [{

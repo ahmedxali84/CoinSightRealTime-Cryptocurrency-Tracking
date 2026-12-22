@@ -14,6 +14,8 @@ backend/    FastAPI: ETL, scheduler, analysis, REST API
 frontend/   Next.js (App Router, TypeScript) dashboard
 ```
 
+**Design** — midnight black `#0B0B0C`, white `#FFFFFF` and lime `#C6F432` on a 60-30-10 split (black page and data surfaces / charcoal cards and white text / lime accents). The Markets hero is a real-time 3D scene (Three.js via React Three Fiber): a procedurally modelled coin with a reeded edge and embossed face, the top coins on a tilted orbit, and pointer parallax. GSAP drives the intro, count-up stats, scroll reveals, 3D card tilt, the sliding nav indicator and page transitions. Motion turns off with the OS "reduce motion" setting, and the 3D scene pauses when off screen.
+
 ## Run it
 
 **1. Backend** (Python 3.10+)

@@ -5,6 +5,7 @@ import Chart, { CHART_COLORS, SCALE_ACCENT, SCALE_DOWN_UP } from "@/components/P
 import CoinCell from "@/components/CoinCell";
 import Sparkline from "@/components/Sparkline";
 import CandleChart from "@/components/CandleChart";
+import MarketHero from "@/components/MarketHero";
 import { api, type ChartData, type Coin } from "@/lib/api";
 import { fmtCompact, fmtPct, fmtPrice, fmtTime, tone } from "@/lib/format";
 import { usePolling } from "@/lib/usePolling";
@@ -52,6 +53,7 @@ export default function MarketsPage() {
   const [chartLoading, setChartLoading] = useState(false);
   const [chartError, setChartError] = useState<string | null>(null);
   const chartRef = useRef<HTMLDivElement>(null);
+  const marketsRef = useRef<HTMLDivElement>(null);
 
   const [search, setSearch] = useState("");
   const [onlyWatched, setOnlyWatched] = useState(false);
@@ -137,27 +139,43 @@ export default function MarketsPage() {
     setSort((s) => (s.key === key ? { key, desc: !s.desc } : { key, desc: key !== "market_cap_rank" }));
   }
 
+  // Coins that orbit the 3D Bitcoin in the hero: largest non-stablecoins after BTC
+  const heroCoins = useMemo(
+    () =>
+      (coins ?? [])
+        .filter((c) => c.coin_id !== "bitcoin" && !looksStable(c))
+        .sort((a, b) => a.market_cap_rank - b.market_cap_rank)
+        .slice(0, 7)
+        .map((c) => ({ symbol: c.symbol.toUpperCase(), change: c.price_change_24h ?? 0, price: c.current_price })),
+    [coins],
+  );
+
   const error = coinsQ.error ?? dashQ.error;
   const stats = dash?.stats;
   const btcDominance = stats?.market_dominance.BTC;
 
   return (
     <>
-      <div className="page-head">
-        <div>
-          <h1>Markets Overview</h1>
-          <p>Top 100 cryptocurrencies. Prices tick every second from a live exchange feed; market cap and other stats refresh every minute.</p>
-        </div>
-        <button
-          className={`live ${live && liveFeed.connected ? "on" : ""}`}
-          onClick={() => setLive((v) => !v)}
-          title={live ? "Pause live updates" : "Resume live updates"}
-        >
-          <span className="live-dot" />
-          {!live ? "Paused" : liveFeed.connected ? "Live · every second" : "Live feed offline · 1-min data"}
-          {" · "}{fmtTime(liveFeed.updatedAt ?? coinsQ.updatedAt)}
-        </button>
-      </div>
+      <MarketHero
+        totalMarketCap={stats?.total_market_cap}
+        volume24h={stats?.total_volume}
+        btcDominance={btcDominance}
+        gainers={stats?.total_gainers}
+        losers={stats?.total_losers}
+        coins={heroCoins}
+        onExplore={() => marketsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+        liveControl={
+          <button
+            className={`live ${live && liveFeed.connected ? "on" : ""}`}
+            onClick={() => setLive((v) => !v)}
+            title={live ? "Pause live updates" : "Resume live updates"}
+          >
+            <span className="live-dot" />
+            {!live ? "Paused" : liveFeed.connected ? "Live · every second" : "Live feed offline · 1-min data"}
+            {" · "}{fmtTime(liveFeed.updatedAt ?? coinsQ.updatedAt)}
+          </button>
+        }
+      />
 
       {error && (
         <div className="callout callout-error">
@@ -254,7 +272,7 @@ export default function MarketsPage() {
       )}
 
       {coins && coins.length > 0 && (
-        <div className="section">
+        <div className="section" ref={marketsRef} style={{ scrollMarginTop: 80 }}>
           <div className="section-title">
             <span>All Markets</span>
             <div className="toolbar">
