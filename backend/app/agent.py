@@ -71,8 +71,9 @@ def _clamp(x, lo, hi):
 
 
 class NewsAgent:
-    def __init__(self, db):
+    def __init__(self, db, records=None):
         self.db = db
+        self.records = records  # AgentRecords: news_articles + agent_analyses
         self.lock = threading.Lock()
         self.run_lock = threading.Lock()
         self.stop_event = threading.Event()
@@ -229,7 +230,8 @@ class NewsAgent:
                 return {"error": "no market data yet"}
 
             analysis = self._ask_llm(settings, news, new_ids, coins, total, trigger)
-            self._apply(analysis, coins, total, trigger)
+            action, command_id = self._apply(analysis, coins, total, trigger)
+            self._record(news, len(new_ids), analysis, trigger, action, command_id)
 
             with self.lock:
                 self.state["news"] = news[:40]
@@ -369,6 +371,18 @@ class NewsAgent:
                                        f"{analysis['crash_risk']}%) - below the ±{MIN_MOVE_PCT:.0f}% threshold, forecasts unchanged", trigger=trigger)
             self.version += 1
             self._save()
+        if actionable:
+            return "issued", self.state["command"]["id"]
+        return ("withdrawn", current["id"]) if current else ("no_action", None)
+
+    def _record(self, news, new_count, analysis, trigger, action, command_id):
+        """Save headlines + analysis to the database (news_articles, agent_analyses); never fails the cycle"""
+        if not self.records:
+            return
+        try:
+            self.records.record_cycle(news, new_count, analysis, trigger, action, command_id)
+        except Exception as e:
+            logger.warning(f"Agent history not saved: {e}")
 
     # ---------- used by forecasts and insights ----------
     def adjustment(self, coin_id, symbol, current_price):

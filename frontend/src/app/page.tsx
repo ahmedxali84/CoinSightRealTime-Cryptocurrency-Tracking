@@ -9,6 +9,7 @@ import { api, type ChartData, type Coin } from "@/lib/api";
 import { fmtCompact, fmtPct, fmtPrice, fmtTime, tone } from "@/lib/format";
 import { usePolling } from "@/lib/usePolling";
 import { useLivePrices } from "@/lib/useLivePrices";
+import { useAuth } from "@/lib/auth";
 
 const LIVE_MS = 15_000; // CoinGecko snapshot; prices themselves tick every second via useLivePrices
 const CANDLE_REFRESH_MS = 5 * 60_000;
@@ -53,6 +54,8 @@ export default function MarketsPage() {
   const chartRef = useRef<HTMLDivElement>(null);
 
   const [search, setSearch] = useState("");
+  const [onlyWatched, setOnlyWatched] = useState(false);
+  const { user, watchlist, isWatched, toggleWatch, openAuth } = useAuth();
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "market_cap_rank", desc: false });
 
   // Flash rows whose price changed since the previous tick
@@ -115,10 +118,15 @@ export default function MarketsPage() {
   const rows = useMemo(() => {
     if (!coins) return [];
     const q = search.trim().toLowerCase();
-    const filtered = q ? coins.filter((c) => c.name.toLowerCase().includes(q) || c.symbol.toLowerCase().includes(q)) : coins;
+    const watched = onlyWatched && user;
+    const filtered = coins.filter(
+      (c) =>
+        (!q || c.name.toLowerCase().includes(q) || c.symbol.toLowerCase().includes(q)) &&
+        (!watched || isWatched(c.coin_id)),
+    );
     const dir = sort.desc ? -1 : 1;
     return [...filtered].sort((a, b) => (a[sort.key] - b[sort.key]) * dir);
-  }, [coins, search, sort]);
+  }, [coins, search, sort, onlyWatched, user, isWatched]);
 
   function selectCoin(id: string) {
     setSelectedId(id);
@@ -250,6 +258,20 @@ export default function MarketsPage() {
           <div className="section-title">
             <span>All Markets</span>
             <div className="toolbar">
+              <div className="segmented" role="radiogroup" aria-label="Show">
+                <button role="radio" aria-checked={!onlyWatched} className={!onlyWatched ? "active" : ""} onClick={() => setOnlyWatched(false)}>
+                  All
+                </button>
+                <button
+                  role="radio"
+                  aria-checked={onlyWatched}
+                  className={onlyWatched ? "active" : ""}
+                  onClick={() => (user ? setOnlyWatched(true) : openAuth("signup"))}
+                  title={user ? "Coins you starred" : "Log in to build a watchlist"}
+                >
+                  ★ Watchlist{user ? ` (${watchlist.length})` : ""}
+                </button>
+              </div>
               <input className="input" placeholder="Search coin…" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search coins" />
               <a className="btn btn-sm" href={api.exportUrl} download>Export CSV</a>
             </div>
@@ -259,6 +281,7 @@ export default function MarketsPage() {
               <table className="table">
                 <thead>
                   <tr>
+                    <th className="left star-col" aria-label="Watchlist" />
                     <th className={`left sortable ${sort.key === "market_cap_rank" ? "sorted" : ""}`} onClick={() => toggleSort("market_cap_rank")}>#</th>
                     <th className="left">Name</th>
                     {COLUMNS.map((col) => (
@@ -270,12 +293,33 @@ export default function MarketsPage() {
                   </tr>
                 </thead>
                 <tbody>
+                  {onlyWatched && user && rows.length === 0 && (
+                    <tr>
+                      <td colSpan={COLUMNS.length + 4} className="left muted" style={{ padding: 24, textAlign: "center" }}>
+                        {watchlist.length ? "No starred coin matches your search." : "Your watchlist is empty. Tap ☆ next to any coin to add it."}
+                      </td>
+                    </tr>
+                  )}
                   {rows.map((c) => (
                     <tr
                       key={c.coin_id}
                       className={`clickable ${c.coin_id === selectedId ? "selected" : ""} ${flash[c.coin_id] ? `flash-${flash[c.coin_id]}` : ""}`}
                       onClick={() => selectCoin(c.coin_id)}
                     >
+                      <td className="left star-col">
+                        <button
+                          className={`star ${isWatched(c.coin_id) ? "on" : ""}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleWatch(c.coin_id).catch(() => undefined);
+                          }}
+                          aria-pressed={isWatched(c.coin_id)}
+                          aria-label={isWatched(c.coin_id) ? `Remove ${c.name} from watchlist` : `Add ${c.name} to watchlist`}
+                          title={user ? (isWatched(c.coin_id) ? "Remove from watchlist" : "Add to watchlist") : "Log in to build a watchlist"}
+                        >
+                          {isWatched(c.coin_id) ? "★" : "☆"}
+                        </button>
+                      </td>
                       <td className="left muted num">{c.market_cap_rank}</td>
                       <td className="left"><CoinCell image={c.image} name={c.name} symbol={c.symbol} /></td>
                       <td className="num">{fmtPrice(c.current_price)}</td>

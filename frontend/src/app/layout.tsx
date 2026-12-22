@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import NavBar from "@/components/NavBar";
+import AuthModal from "@/components/AuthModal";
+import AlertToasts from "@/components/AlertToasts";
+import { AuthProvider } from "@/lib/auth";
 import "./globals.css";
 
 const inter = Inter({
@@ -21,11 +24,15 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={inter.variable}>
-        <NavBar />
-        <main className="page">{children}</main>
-        <footer className="footer">
-          CoinSight • Data from CoinGecko • Built with FastAPI &amp; Next.js • Not financial advice
-        </footer>
+        <AuthProvider>
+          <NavBar />
+          <main className="page">{children}</main>
+          <footer className="footer">
+            CoinSight • Data from CoinGecko • Built with FastAPI &amp; Next.js • Not financial advice
+          </footer>
+          <AuthModal />
+          <AlertToasts />
+        </AuthProvider>
       </body>
     </html>
   );

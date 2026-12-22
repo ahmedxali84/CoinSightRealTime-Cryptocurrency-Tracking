@@ -4,16 +4,20 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { api, REFRESH_EVENT } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 
 const LINKS = [
   { href: "/", label: "Markets" },
   { href: "/predictions", label: "Predictions" },
   { href: "/insights", label: "Insights" },
   { href: "/agent", label: "AI Agent" },
+  { href: "/portfolio", label: "Portfolio" },
+  { href: "/alerts", label: "Alerts" },
 ];
 
 export default function NavBar() {
   const pathname = usePathname();
+  const { user, ready, secondsLeft, openAuth, logout } = useAuth();
   const [syncing, setSyncing] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -53,9 +57,29 @@ export default function NavBar() {
 
         <div className="nav-actions">
           {status && <span className={`nav-status ${status.ok ? "up" : "down"}`} title={status.text}>{status.text}</span>}
-          <button className="btn btn-primary btn-sm" onClick={sync} disabled={syncing}>
+          <button className="btn btn-sm" onClick={sync} disabled={syncing}>
             {syncing ? "Syncing…" : "Sync now"}
           </button>
+          {ready && user && (
+            <>
+              <span className="nav-user" title={user.email}>
+                <span className="avatar">{user.name.charAt(0).toUpperCase()}</span>
+                <span className="nav-user-name">{user.name}</span>
+              </span>
+              <button className="btn btn-sm" onClick={logout}>Log out</button>
+            </>
+          )}
+          {ready && !user && (
+            <>
+              {secondsLeft !== null && secondsLeft > 0 && (
+                <span className="nav-trial num" title="Free preview time left - sign up to keep using CoinSight">
+                  Free preview {Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, "0")}
+                </span>
+              )}
+              <button className="btn btn-sm" onClick={() => openAuth("login")}>Log in</button>
+              <button className="btn btn-primary btn-sm" onClick={() => openAuth("signup")}>Sign up</button>
+            </>
+          )}
         </div>
       </div>
     </header>

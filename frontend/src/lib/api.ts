@@ -211,5 +211,82 @@ export const api = {
   exportUrl: `${API_URL}/api/export.csv`,
 };
 
+export type User = { id: number; name: string; email: string };
+export type AuthResult = { token: string; user: User };
+export type WatchlistItem = Pick<
+  Coin,
+  "coin_id" | "symbol" | "name" | "image" | "current_price" | "price_change_24h" | "market_cap" | "market_cap_rank"
+> & { added_at: string };
+
+export type Holding = {
+  id: number;
+  coin_id: string;
+  symbol: string;
+  name: string;
+  image: string;
+  quantity: number;
+  buy_price: number;
+  current_price: number | null;
+  price_change_24h: number | null;
+  note: string | null;
+  created_at: string;
+  cost: number;
+  value: number;
+  pnl: number;
+  pnl_pct: number | null;
+};
+export type Portfolio = {
+  holdings: Holding[];
+  totals: { value: number; cost: number; pnl: number; pnl_pct: number | null };
+};
+export type PriceAlert = {
+  id: number;
+  coin_id: string;
+  symbol: string;
+  name: string;
+  image: string;
+  direction: "above" | "below";
+  target_price: number;
+  current_price: number | null;
+  created_at: string;
+  triggered_at: string | null;
+  triggered_price: number | null;
+};
+
+const json = (body: unknown, method = "POST"): RequestInit => ({
+  method,
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
+const bearer = (token: string): RequestInit => ({ headers: { Authorization: `Bearer ${token}` } });
+const authed = (token: string, init: RequestInit): RequestInit => ({
+  ...init,
+  headers: { ...(init.headers as Record<string, string>), Authorization: `Bearer ${token}` },
+});
+
+export const authApi = {
+  signup: (name: string, email: string, password: string) =>
+    request<AuthResult>("/api/auth/signup", json({ name, email, password })),
+  login: (email: string, password: string) => request<AuthResult>("/api/auth/login", json({ email, password })),
+  me: (token: string) => request<User>("/api/auth/me", bearer(token)),
+  logout: (token: string) => request<{ ok: boolean }>("/api/auth/logout", { method: "POST", ...bearer(token) }),
+  watchlist: (token: string) => request<WatchlistItem[]>("/api/watchlist", bearer(token)),
+  watch: (token: string, coinId: string, on: boolean) =>
+    request<WatchlistItem[]>(`/api/watchlist/${encodeURIComponent(coinId)}`, {
+      method: on ? "POST" : "DELETE",
+      ...bearer(token),
+    }),
+  portfolio: (token: string) => request<Portfolio>("/api/portfolio", bearer(token)),
+  addHolding: (token: string, h: { coin_id: string; quantity: number; buy_price: number; note?: string }) =>
+    request<Portfolio>("/api/portfolio", authed(token, json(h))),
+  deleteHolding: (token: string, id: number) =>
+    request<Portfolio>(`/api/portfolio/${id}`, { method: "DELETE", ...bearer(token) }),
+  alerts: (token: string) => request<PriceAlert[]>("/api/alerts", bearer(token)),
+  addAlert: (token: string, a: { coin_id: string; direction: "above" | "below"; target_price: number }) =>
+    request<PriceAlert[]>("/api/alerts", authed(token, json(a))),
+  deleteAlert: (token: string, id: number) =>
+    request<PriceAlert[]>(`/api/alerts/${id}`, { method: "DELETE", ...bearer(token) }),
+};
+
 // Fired after a manual sync so every page refetches immediately
 export const REFRESH_EVENT = "coinsight:refresh";
