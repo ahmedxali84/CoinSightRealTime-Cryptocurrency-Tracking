@@ -14,17 +14,18 @@ const Plot = dynamic<PlotParams>(
 );
 
 export const CHART_COLORS = {
-  up: "#0ECB81",
-  down: "#F6465D",
-  accent: "#FCD535",
-  text: "#EAECEF",
-  muted: "#848E9C",
-  grid: "#2B3139",
+  up: "#C6F432",
+  down: "#FF5A64",
+  accent: "#C6F432",
+  accent2: "#FFFFFF",
+  text: "#FFFFFF",
+  muted: "#9A9AA3",
+  grid: "rgba(255, 255, 255, 0.08)",
 };
 
 // Plotly.js has no built-in "RdYlGn", so the scales are spelled out
-export const SCALE_DOWN_UP: [number, string][] = [[0, CHART_COLORS.down], [0.5, "#F0B90B"], [1, CHART_COLORS.up]];
-export const SCALE_ACCENT: [number, string][] = [[0, "#4A3F12"], [1, CHART_COLORS.accent]];
+export const SCALE_DOWN_UP: [number, string][] = [[0, CHART_COLORS.down], [0.5, "#3A3A40"], [1, CHART_COLORS.up]];
+export const SCALE_ACCENT: [number, string][] = [[0, "#1A1F0A"], [0.6, CHART_COLORS.accent], [1, CHART_COLORS.accent2]];
 
 const AXIS = { gridcolor: CHART_COLORS.grid, zerolinecolor: CHART_COLORS.grid, linecolor: CHART_COLORS.grid };
 
@@ -41,7 +42,7 @@ export default function Chart({ data, layout = {}, height = 340 }: {
         plot_bgcolor: "rgba(0,0,0,0)",
         font: { color: CHART_COLORS.text, family: "inherit", size: 12 },
         margin: { l: 55, r: 15, t: 30, b: 70 },
-        hoverlabel: { bgcolor: "#1E2329", bordercolor: CHART_COLORS.grid, font: { color: CHART_COLORS.text } },
+        hoverlabel: { bgcolor: "#18181B", bordercolor: CHART_COLORS.grid, font: { color: CHART_COLORS.text } },
         height,
         ...layout,
         xaxis: { ...AXIS, ...layout.xaxis },

@@ -13,12 +13,17 @@ from contextlib import asynccontextmanager
 from datetime import datetime
 
 import pandas as pd
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
 
 from .advisor import evaluate_all
 from .agent import NewsAgent
+from .auth import AuthStore
+from .portfolio import PortfolioStore
+from .records import AgentRecords, MarketHistory
+from .sqlstore import StoreError
 from .analysis import AnalysisEngine, TechnicalIndicators, to_records
 from .coingecko import CoinGeckoAPI
 from .config import Config
@@ -28,14 +33,18 @@ from .binance import BinanceKlines
 from .live import MAX_DEVIATION, LiveFeed
 from .predictor import forecast
 
-db = DatabaseManager()
+db = DatabaseManager()  # crypto_market
+auth = AuthStore(db)  # users, user_sessions, user_watchlist, portfolio_holdings, price_alerts
+portfolio = PortfolioStore(db)
+history = MarketHistory(db)  # etl_runs, coin_price_history
+agent_records = AgentRecords(db)  # news_articles, agent_analyses
 api = CoinGeckoAPI()
 analysis = AnalysisEngine()
-etl = ETLPipeline(api, db)
+etl = ETLPipeline(api, db, history=history, alerts=portfolio)
 scheduler = SchedulerManager(etl)
 live_feed = LiveFeed()
 binance = BinanceKlines()
-agent = NewsAgent(db)
+agent = NewsAgent(db, records=agent_records)
 
 ALLOWED_DAYS = {1, 7, 14, 30, 90}
 PREDICTION_HORIZONS = {7, 14, 30}
@@ -121,6 +130,174 @@ def health():
     }
 
 
+class SignupBody(BaseModel):
+    name: str
+    email: str
+    password: str
+
+
+class LoginBody(BaseModel):
+    email: str
+    password: str
+
+
+def bearer_token(authorization):
+    scheme, _, token = (authorization or "").partition(" ")
+    return token.strip() if scheme.lower() == "bearer" else ""
+
+
+def store_call(fn, *args):
+    """Run a store method, turning its StoreError into an HTTP error"""
+    try:
+        return fn(*args)
+    except StoreError as e:
+        raise HTTPException(status_code=e.status, detail=str(e)) from e
+
+
+def auth_call(fn, *args):
+    token, user = store_call(fn, *args)
+    return {"token": token, "user": user}
+
+
+@app.post("/api/auth/signup")
+def signup(body: SignupBody):
+    """Create an account; returns a session token"""
+    return auth_call(auth.signup, body.name, body.email, body.password)
+
+
+@app.post("/api/auth/login")
+def login(body: LoginBody):
+    """Log in with email + password; returns a session token"""
+    return auth_call(auth.login, body.email, body.password)
+
+
+@app.get("/api/auth/me")
+def me(authorization: str | None = Header(default=None)):
+    """User for the bearer token, 401 if missing or expired"""
+    user = auth.user_for_token(bearer_token(authorization))
+    if not user:
+        raise HTTPException(status_code=401, detail="Not logged in")
+    return user
+
+
+@app.post("/api/auth/logout")
+def logout(authorization: str | None = Header(default=None)):
+    auth.logout(bearer_token(authorization))
+    return {"ok": True}
+
+
+def require_user(authorization, feature="the watchlist"):
+    user = auth.user_for_token(bearer_token(authorization))
+    if not user:
+        raise HTTPException(status_code=401, detail=f"Log in to use {feature}")
+    return user
+
+
+def require_coin(coin_id):
+    if not find_coin(coin_id):
+        raise HTTPException(status_code=404, detail="Unknown coin")
+
+
+@app.get("/api/watchlist")
+def watchlist(authorization: str | None = Header(default=None)):
+    """The logged-in user's starred coins, joined with the latest market data"""
+    return auth.watchlist(require_user(authorization)["id"])
+
+
+@app.post("/api/watchlist/{coin_id}")
+def watchlist_add(coin_id: str, authorization: str | None = Header(default=None)):
+    user = require_user(authorization)
+    require_coin(coin_id)
+    store_call(auth.add_to_watchlist, user["id"], coin_id)
+    return auth.watchlist(user["id"])
+
+
+@app.delete("/api/watchlist/{coin_id}")
+def watchlist_remove(coin_id: str, authorization: str | None = Header(default=None)):
+    user = require_user(authorization)
+    auth.remove_from_watchlist(user["id"], coin_id)
+    return auth.watchlist(user["id"])
+
+
+class HoldingBody(BaseModel):
+    coin_id: str
+    quantity: float
+    buy_price: float
+    note: str | None = None
+
+
+class AlertBody(BaseModel):
+    coin_id: str
+    direction: str  # above | below
+    target_price: float
+
+
+@app.get("/api/portfolio")
+def portfolio_get(authorization: str | None = Header(default=None)):
+    """Holdings with current value and profit/loss (portfolio_holdings joined with crypto_market)"""
+    return portfolio.portfolio(require_user(authorization, "the portfolio")["id"])
+
+
+@app.post("/api/portfolio")
+def portfolio_add(body: HoldingBody, authorization: str | None = Header(default=None)):
+    user = require_user(authorization, "the portfolio")
+    require_coin(body.coin_id)
+    store_call(portfolio.add_holding, user["id"], body.coin_id, body.quantity, body.buy_price, body.note)
+    return portfolio.portfolio(user["id"])
+
+
+@app.delete("/api/portfolio/{holding_id}")
+def portfolio_delete(holding_id: int, authorization: str | None = Header(default=None)):
+    user = require_user(authorization, "the portfolio")
+    store_call(portfolio.delete_holding, user["id"], holding_id)
+    return portfolio.portfolio(user["id"])
+
+
+@app.get("/api/alerts")
+def alerts_get(authorization: str | None = Header(default=None)):
+    """Price alerts; waiting ones first. Checked against new prices after every ETL run."""
+    return portfolio.alerts(require_user(authorization, "price alerts")["id"])
+
+
+@app.post("/api/alerts")
+def alerts_add(body: AlertBody, authorization: str | None = Header(default=None)):
+    user = require_user(authorization, "price alerts")
+    require_coin(body.coin_id)
+    store_call(portfolio.add_alert, user["id"], body.coin_id, body.direction, body.target_price)
+    return portfolio.alerts(user["id"])
+
+
+@app.delete("/api/alerts/{alert_id}")
+def alerts_delete(alert_id: int, authorization: str | None = Header(default=None)):
+    user = require_user(authorization, "price alerts")
+    store_call(portfolio.delete_alert, user["id"], alert_id)
+    return portfolio.alerts(user["id"])
+
+
+@app.get("/api/coins/{coin_id}/history")
+def coin_history(coin_id: str, hours: int = Query(24, ge=1, le=24 * 90)):
+    """Price snapshots this app stored for one coin (coin_price_history), oldest first"""
+    return history.price_history(coin_id, hours)
+
+
+@app.get("/api/etl/runs")
+def etl_runs(limit: int = Query(20, ge=1, le=500)):
+    """Latest ETL runs (etl_runs): status, coins saved, duration, error"""
+    return history.etl_runs(limit)
+
+
+@app.get("/api/agent/news")
+def agent_news(limit: int = Query(50, ge=1, le=500)):
+    """Headlines the agent has read (news_articles)"""
+    return agent_records.news(limit)
+
+
+@app.get("/api/agent/analyses")
+def agent_analyses(limit: int = Query(20, ge=1, le=500)):
+    """Past LLM analyses and the action taken (agent_analyses)"""
+    return agent_records.analyses(limit)
+
+
 @app.get("/api/live")
 async def live(request: Request):
     """Server-Sent Events: live price per coin, pushed every second"""
@@ -149,7 +326,7 @@ async def live(request: Request):
 @app.post("/api/sync")
 def sync():
     """Run the ETL pipeline now"""
-    if not etl.run():
+    if not etl.run("manual"):
         raise HTTPException(status_code=502, detail=etl.last_error or "Sync failed")
     return {"ok": True, "last_success": etl.last_success}
 

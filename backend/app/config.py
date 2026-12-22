@@ -37,6 +37,8 @@ class Config:
     ETL_INTERVAL_SECONDS = int(os.getenv("ETL_INTERVAL_SECONDS", "60"))
     HISTORICAL_CACHE_MINUTES = 5
     RAW_DATA_KEEP = 30  # newest raw API snapshots kept on disk
+    # coin_price_history and etl_runs rows older than this are deleted (~144k price rows a day)
+    HISTORY_KEEP_DAYS = int(os.getenv("HISTORY_KEEP_DAYS", "30"))
 
     # CORS
     FRONTEND_ORIGINS = [
